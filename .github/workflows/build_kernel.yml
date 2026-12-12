@@ -32,35 +32,35 @@ jobs:
             branch: rebased-11
             variant: vanilla
     
-          - model: o1s
-            branch: rebased-11
-            variant: ksu
-          - model: o1s
-            branch: rebased-11
-            variant: susfs
-          - model: o1s
-            branch: rebased-11
-            variant: vanilla
+          # - model: o1s
+          #   branch: rebased-11
+          #   variant: ksu
+          # - model: o1s
+          #   branch: rebased-11
+          #   variant: susfs
+          # - model: o1s
+          #   branch: rebased-11
+          #   variant: vanilla
     
-          - model: t2s
-            branch: rebased-11
-            variant: ksu
-          - model: t2s
-            branch: rebased-11
-            variant: susfs
-          - model: t2s
-            branch: rebased-11
-            variant: vanilla
+          # - model: t2s
+          #   branch: rebased-11
+          #   variant: ksu
+          # - model: t2s
+          #   branch: rebased-11
+          #   variant: susfs
+          # - model: t2s
+          #   branch: rebased-11
+          #   variant: vanilla
     
-          - model: p3s
-            branch: rebased-11
-            variant: ksu
-          - model: p3s
-            branch: rebased-11
-            variant: susfs
-          - model: p3s
-            branch: rebased-11
-            variant: vanilla
+          # - model: p3s
+          #   branch: rebased-11
+          #   variant: ksu
+          # - model: p3s
+          #   branch: rebased-11
+          #   variant: susfs
+          # - model: p3s
+          #   branch: rebased-11
+          #   variant: vanilla
     
     steps:
     - name: Checkout repository

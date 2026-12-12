@@ -138,6 +138,11 @@ int __cgroup_bpf_run_filter_sock_addr(struct sock *sk,
 				      enum bpf_attach_type type,
 				      void *t_ctx);
 
+int __cgroup_bpf_run_filter_sock_addr_flags(struct sock *sk,
+					    struct sockaddr *uaddr,
+					    enum bpf_attach_type type,
+					    void *t_ctx, u32 *flags);
+
 int __cgroup_bpf_run_filter_sock_ops(struct sock *sk,
 				     struct bpf_sock_ops_kern *sock_ops,
 				     enum bpf_attach_type type);
@@ -284,6 +289,22 @@ int bpf_percpu_cgroup_storage_update(struct bpf_map *map, void *key,
 		release_sock(sk);					       \
 	}								       \
 	__ret;								       \
+})
+
+/* Only bind programs may request the privileged-port capability override. */
+#define BPF_CGROUP_RUN_PROG_INET_BIND_LOCK(sk, uaddr, type, bind_flags) \
+({ \
+	u32 __flags = 0; \
+	int __ret = 0; \
+	if (cgroup_bpf_enabled) { \
+		lock_sock(sk); \
+		__ret = __cgroup_bpf_run_filter_sock_addr_flags(sk, uaddr, \
+							     type, NULL, &__flags); \
+		release_sock(sk); \
+		if (__flags & BPF_RET_BIND_NO_CAP_NET_BIND_SERVICE) \
+			*(bind_flags) |= BIND_NO_CAP_NET_BIND_SERVICE; \
+	} \
+	__ret; \
 })
 
 #define BPF_CGROUP_RUN_PROG_INET4_BIND(sk, uaddr)			       \
@@ -475,6 +496,7 @@ static inline int bpf_percpu_cgroup_storage_update(struct bpf_map *map,
 #define BPF_CGROUP_RUN_PROG_INET_EGRESS(sk,skb) ({ 0; })
 #define BPF_CGROUP_RUN_PROG_INET_SOCK(sk) ({ 0; })
 #define BPF_CGROUP_RUN_PROG_INET_SOCK_RELEASE(sk) ({ 0; })
+#define BPF_CGROUP_RUN_PROG_INET_BIND_LOCK(sk, uaddr, type, flags) ({ 0; })
 #define BPF_CGROUP_RUN_PROG_INET4_BIND(sk, uaddr) ({ 0; })
 #define BPF_CGROUP_RUN_PROG_INET6_BIND(sk, uaddr) ({ 0; })
 #define BPF_CGROUP_RUN_PROG_INET4_POST_BIND(sk) ({ 0; })

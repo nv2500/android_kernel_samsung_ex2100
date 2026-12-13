@@ -52,34 +52,41 @@ while [[ $# -gt 0 ]]; do
 done
 
 enable_susfs() {
-
-    KSUN_DIR="$PWD/KernelSU-Next/kernel"
-    SUS_MARKER="config KSU_SUSFS"
-
     if [[ "$SUSFS_OPTION" == "y" ]]; then
-
-        if grep -q "$SUS_MARKER" "$KSUN_DIR/Kconfig" 2>/dev/null; then
+        if grep -Fq "config KSU_SUSFS" "$KSU_DIR/kernel/Kconfig" 2>/dev/null; then
             echo "SuSFS already enabled, skipping patch."
             return
         fi
 
         echo "Applying SuSFS patch..."
-
-        patch -d "$PWD/KernelSU-Next" -p1 < "$PWD/patches/enable-susfs.patch" || {
+        patch -d "$KSU_DIR" -p1 < "$PWD/patches/enable-susfs.patch" || {
             echo "Failed to apply SuSFS patch!"
             exit 1
         }
 
     else
-        echo "Disabling SuSFS..."
-
-        patch -R -N -d "$PWD/KernelSU-Next" -p1 < "$PWD/patches/enable-susfs.patch"
+        echo "SuSFS disabled in config; leaving its guarded source integration in place."
     fi
+}
+
+enable_kernelsu_compat() {
+    local marker="#define KSU_TASK_WORK_NOTIFY_RESUME true"
+    local source="$KSU_DIR/kernel/include/ksu.h"
+
+    if grep -Fq "$marker" "$source" 2>/dev/null; then
+        return
+    fi
+
+    patch -d "$KSU_DIR" -p1 < "$PWD/patches/kernelsu-linux-5.4.patch" || {
+        echo "Failed to apply KernelSU Linux 5.4 compatibility patch!"
+        exit 1
+    }
 }
 
 echo "Preparing the build environment..."
 
 pushd $(dirname "$0") > /dev/null
+KSU_DIR="$PWD/KernelSU"
 CORES=$(nproc)
 
 # Define toolchain variables
@@ -166,9 +173,9 @@ set_localversion() {
     if [[ "$RECOVERY_OPTION" == "y" ]]; then
         LV_SUFFIX="-TWRP"
     elif [[ "$KSU_OPTION" == "y" && "$SUSFS_OPTION" == "y" ]]; then
-        LV_SUFFIX="-KSUN-SUSFS"
+        LV_SUFFIX="-KSU-SUSFS"
     elif [[ "$KSU_OPTION" == "y" ]]; then
-        LV_SUFFIX="-KSUN"
+        LV_SUFFIX="-KSU"
     else
         LV_SUFFIX="-VANILLA"
     fi
@@ -451,9 +458,9 @@ build_zip() {
     DATE=`date +"%d-%m-%Y_%H-%M-%S"`
 
     if [[ "$KSU_OPTION" == "y" && "$SUSFS_OPTION" == "y" ]]; then
-        NAME="${version}${KVER}_${MODEL}_KSUN_SUSFS_OFFICIAL_${DATE}.zip"
+        NAME="${version}${KVER}_${MODEL}_KSU_SUSFS_OFFICIAL_${DATE}.zip"
     elif [[ "$KSU_OPTION" == "y" ]]; then
-        NAME="${version}${KVER}_${MODEL}_KSUN_OFFICIAL_${DATE}.zip"
+        NAME="${version}${KVER}_${MODEL}_KSU_OFFICIAL_${DATE}.zip"
     else
         NAME="${version}${KVER}_${MODEL}_VANILLA_OFFICIAL_${DATE}.zip"
     fi
@@ -464,9 +471,12 @@ build_zip() {
 if [[ "$KSU_OPTION" != "y" ]]; then
 
     sed -i "\|$KSU_VAR|d" "$KCONFIG_FILE"
+    SUSFS_OPTION=n
+    enable_susfs
 
 else
     enable_susfs
+    enable_kernelsu_compat
     
     if ! grep -Fxq "$KSU_VAR" "$KCONFIG_FILE"; then
         sed -i "\|endmenu|i $KSU_VAR" "$KCONFIG_FILE"

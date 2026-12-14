@@ -88,8 +88,20 @@ jobs:
         elif [ "${{ matrix.variant }}" = "susfs" ]; then
           echo "FLAGS=-k y -s y" >> $GITHUB_OUTPUT
         else
-          echo "FLAGS=" >> $GITHUB_OUTPUT
+          echo "FLAGS=-k n -s n" >> $GITHUB_OUTPUT
         fi
+
+    - name: Verify KernelSU integration
+      if: matrix.variant != 'vanilla'
+      run: |
+        set -e
+        test -d KernelSU/kernel
+        test -f patches/enable-susfs.patch
+        test -f patches/kernelsu-linux-5.4.patch
+        PINNED_COMMIT="$(git ls-tree HEAD KernelSU | awk '{print $3}')"
+        CHECKED_OUT_COMMIT="$(git -C KernelSU rev-parse HEAD)"
+        test "$PINNED_COMMIT" = "$CHECKED_OUT_COMMIT"
+        echo "KernelSU submodule: $CHECKED_OUT_COMMIT"
 
     - name: Run kernel build
       run: |

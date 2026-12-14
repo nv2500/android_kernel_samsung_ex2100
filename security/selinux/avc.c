@@ -48,8 +48,8 @@
 #endif
 
 #ifdef CONFIG_KSU_SUSFS
-extern u32 susfs_ksu_sid;
-extern u32 susfs_priv_app_sid;
+u32 susfs_ksu_sid = 0;
+u32 susfs_priv_app_sid = 0;
 bool susfs_is_avc_log_spoofing_enabled = false;
 #endif
 
@@ -145,6 +145,13 @@ static inline int avc_hash(u32 ssid, u32 tsid, u16 tclass)
  */
 void __init avc_init(void)
 {
+#ifdef CONFIG_KSU_SUSFS
+	security_secctx_to_secid("u:r:ksu:s0", sizeof("u:r:ksu:s0") - 1,
+				 &susfs_ksu_sid);
+	security_secctx_to_secid("u:r:priv_app:s0:c512,c768",
+				 sizeof("u:r:priv_app:s0:c512,c768") - 1,
+				 &susfs_priv_app_sid);
+#endif
 	avc_node_cachep = kmem_cache_create("avc_node", sizeof(struct avc_node),
 					0, SLAB_PANIC, NULL);
 	avc_xperms_cachep = kmem_cache_create("avc_xperms_node",

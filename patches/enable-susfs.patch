@@ -86,14 +86,19 @@ index 7c4daa98b..13f04ccbf 100644
 +    susfs_init();
 +#endif
 diff --git a/kernel/feature/kernel_umount.c b/kernel/feature/kernel_umount.c
-index 7e337abff..1e1b98d0d 100644
+index 7e337abff..3185db954 100644
 --- a/kernel/feature/kernel_umount.c
 +++ b/kernel/feature/kernel_umount.c
 @@ -11,0 +12,3 @@
 +#ifdef CONFIG_KSU_SUSFS
 +#include <linux/susfs.h>
 +#endif
-@@ -76,0 +80,10 @@ int ksu_handle_umount(uid_t old_uid, uid_t new_uid)
+@@ -54 +57 @@ static void ksu_umount_mnt(const char *mnt, struct path *path, int flags)
+-static void try_umount(const char *mnt, int flags)
++void try_umount(const char *mnt, int flags)
+@@ -69,0 +73 @@ static void try_umount(const char *mnt, int flags)
++EXPORT_SYMBOL_GPL(try_umount);
+@@ -76,0 +81,10 @@ int ksu_handle_umount(uid_t old_uid, uid_t new_uid)
 +#ifdef CONFIG_KSU_SUSFS
 +    if ((is_appuid(new_uid) || new_uid == WEBVIEW_ZYGOTE_UID || is_isolated_process(new_uid)) &&
 +        (ksu_uid_should_umount(new_uid) || is_isolated_process(new_uid)) && is_zygote(current_cred())) {

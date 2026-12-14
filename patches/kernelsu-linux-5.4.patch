@@ -242,10 +242,21 @@ index 0aa3c5f6a..1b345e00a 100644
          pr_warn("save_allow_list add task_work failed\n");
      }
 diff --git a/kernel/runtime/ksud_integration.c b/kernel/runtime/ksud_integration.c
-index 67cd90871..ea0ab866b 100644
+index 67cd90871..0ce02cd2e 100644
 --- a/kernel/runtime/ksud_integration.c
 +++ b/kernel/runtime/ksud_integration.c
-@@ -478,6 +478,7 @@ static void ksu_handle_sys_read(unsigned int fd, char __user **buf_ptr, size_t *
+@@ -467,7 +467,9 @@ static void ksu_install_rc_hook(struct file *file)
+     file->f_op = &fops_proxy;
+ }
+
+-static void ksu_handle_sys_read(unsigned int fd, char __user **buf_ptr, size_t *count_ptr)
++bool ksu_init_rc_hook __read_mostly = true;
++
++void ksu_handle_sys_read(unsigned int fd)
+ {
+     struct file *file = fget(fd);
+     if (!file) {
+@@ -478,6 +480,7 @@ static void ksu_handle_sys_read(unsigned int fd, char __user **buf_ptr, size_t *
  }
 
  static unsigned int volumedown_pressed_count = 0;
@@ -253,6 +264,26 @@ index 67cd90871..ea0ab866b 100644
  static unsigned int volumeup_pressed_count = 0;
 
  static bool is_volumedown_enough(unsigned int count)
+@@ -592,10 +595,7 @@ static long (*orig_sys_read)(const struct pt_regs *regs);
+ static long ksu_sys_read(const struct pt_regs *regs)
+ {
+     unsigned int fd = PT_REGS_SYSCALL_PARM1(regs);
+-    char __user **buf_ptr = (char __user **)&PT_REGS_PARM2(regs);
+-    size_t *count_ptr = (size_t *)&PT_REGS_PARM3(regs);
+-
+-    ksu_handle_sys_read(fd, buf_ptr, count_ptr);
++    ksu_handle_sys_read(fd);
+     return orig_sys_read(regs);
+ }
+
+@@ -659,6 +659,7 @@ static void do_stop_input_hook(struct work_struct *work)
+
+ static void stop_init_rc_hook()
+ {
++    ksu_init_rc_hook = false;
+     ksu_syscall_table_unhook(__NR_read);
+     ksu_syscall_table_unhook(__NR_fstat);
+     pr_info("unregister init_rc syscall hook\n");
 diff --git a/kernel/selinux/rules.c b/kernel/selinux/rules.c
 index fe4cfd6bb..5b6386491 100644
 --- a/kernel/selinux/rules.c

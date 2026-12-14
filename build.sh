@@ -54,15 +54,24 @@ done
 enable_susfs() {
     if [[ "$SUSFS_OPTION" == "y" ]]; then
         if grep -Fq "config KSU_SUSFS" "$KSU_DIR/kernel/Kconfig" 2>/dev/null; then
-            echo "SuSFS already enabled, skipping patch."
-            return
+            echo "SuSFS already enabled in KernelSU source."
+        else
+            echo "Applying SuSFS patch..."
+            patch -d "$KSU_DIR" -p1 < "$PWD/patches/enable-susfs.patch" || {
+                echo "Failed to apply SuSFS patch!"
+                exit 1
+            }
         fi
 
-        echo "Applying SuSFS patch..."
-        patch -d "$KSU_DIR" -p1 < "$PWD/patches/enable-susfs.patch" || {
-            echo "Failed to apply SuSFS patch!"
-            exit 1
-        }
+        if grep -Fq "u32 susfs_ksu_sid = 0" "$PWD/security/selinux/avc.c" 2>/dev/null; then
+            echo "SuSFS SELinux integration already enabled."
+        else
+            echo "Applying SuSFS SELinux integration patch..."
+            patch -d "$PWD" -p1 < "$PWD/patches/enable-susfs-root.patch" || {
+                echo "Failed to apply SuSFS SELinux integration patch!"
+                exit 1
+            }
+        fi
 
     else
         echo "SuSFS disabled in config; leaving its guarded source integration in place."

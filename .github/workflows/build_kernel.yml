@@ -68,7 +68,13 @@ jobs:
       with:
         ref: ${{ matrix.branch }}
         fetch-depth: 0
-        submodules: recursive
+        submodules: false
+
+    - name: Initialize KernelSU submodule
+      if: matrix.variant != 'vanilla'
+      run: |
+        set -e
+        git submodule update --init --force KernelSU
 
     - name: Update apt
       run: sudo apt-get update

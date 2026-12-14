@@ -1,6 +1,6 @@
-# [submodule "toolchain/mkbootimg"]
-# 	path = toolchain/mkbootimg
-# 	url = https://android.googlesource.com/platform/system/tools/mkbootimg
+[submodule "toolchain/mkbootimg"]
+	path = toolchain/mkbootimg
+	url = https://android.googlesource.com/platform/system/tools/mkbootimg
 [submodule "KernelSU"]
 	path = KernelSU
 	url = https://github.com/tiann/KernelSU.git

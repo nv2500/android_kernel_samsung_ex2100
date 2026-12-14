@@ -81,7 +81,7 @@ jobs:
         set -e
         git submodule update --init --force toolchain/mkbootimg
         test -f toolchain/mkbootimg/mkbootimg.py
-        PINNED_COMMIT="$(git ls-files --stage -- toolchain/mkbootimg | awk '$1 == \"160000\" {print $2}')"
+        PINNED_COMMIT="$(git ls-files --stage -- toolchain/mkbootimg | awk '$1 == "160000" {print $2}')"
         CHECKED_OUT_COMMIT="$(git -C toolchain/mkbootimg rev-parse HEAD)"
         echo "Pinned mkbootimg commit: $PINNED_COMMIT"
         echo "Checked-out mkbootimg commit: $CHECKED_OUT_COMMIT"

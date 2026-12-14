@@ -95,13 +95,29 @@ jobs:
       if: matrix.variant != 'vanilla'
       run: |
         set -e
-        test -d KernelSU/kernel
-        test -f patches/enable-susfs.patch
-        test -f patches/kernelsu-linux-5.4.patch
-        PINNED_COMMIT="$(git ls-tree HEAD KernelSU | awk '{print $3}')"
+        if [ ! -d KernelSU/kernel ]; then
+          echo "::error::KernelSU submodule source is missing. Check submodules: recursive checkout and the ${{ matrix.branch }} branch."
+          exit 1
+        fi
+        if [ ! -f patches/enable-susfs.patch ] || [ ! -f patches/kernelsu-linux-5.4.patch ]; then
+          echo "::error::KernelSU patch files are missing from the ${{ matrix.branch }} branch."
+          exit 1
+        fi
+
+        SUBMODULE_INDEX_ENTRY="$(git ls-files --stage -- KernelSU)"
+        if [ -z "$SUBMODULE_INDEX_ENTRY" ]; then
+          echo "::error::No KernelSU gitlink exists in the ${{ matrix.branch }} branch."
+          exit 1
+        fi
+
+        PINNED_COMMIT="$(printf '%s\n' "$SUBMODULE_INDEX_ENTRY" | awk '$1 == "160000" {print $2}')"
         CHECKED_OUT_COMMIT="$(git -C KernelSU rev-parse HEAD)"
-        test "$PINNED_COMMIT" = "$CHECKED_OUT_COMMIT"
-        echo "KernelSU submodule: $CHECKED_OUT_COMMIT"
+        echo "Pinned KernelSU commit: ${PINNED_COMMIT:-<missing>}"
+        echo "Checked-out KernelSU commit: $CHECKED_OUT_COMMIT"
+        if [ -z "$PINNED_COMMIT" ] || [ "$PINNED_COMMIT" != "$CHECKED_OUT_COMMIT" ]; then
+          echo "::error::KernelSU submodule commit mismatch in the ${{ matrix.branch }} branch."
+          exit 1
+        fi
 
     - name: Run kernel build
       run: |

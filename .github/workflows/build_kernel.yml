@@ -23,13 +23,13 @@ jobs:
       matrix:
         include:
           - model: r9s
-            branch: rebased-11
+            branch: testing-001
             variant: ksu
           - model: r9s
-            branch: rebased-11
+            branch: testing-001
             variant: susfs
           - model: r9s
-            branch: rebased-11
+            branch: testing-001
             variant: vanilla
     
           # - model: o1s
